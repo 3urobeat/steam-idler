@@ -24,6 +24,7 @@ const EResult   = SteamUser.EResult;
 
 const sessionHandler = require("./sessions/sessionHandler.js");
 const controller     = require("./controller.js");
+const licenseHandler = require("./helpers/licenseHandler.js");
 const config         = require("../config.json");
 
 
@@ -147,15 +148,12 @@ Bot.prototype.attachEventListeners = function() {
 
                 logger("info", `[${this.logOnOptions.accountName}] Requesting ${missingLicenses.length} missing license(s) before starting to play games set in config...`);
 
-                this.client.requestFreeLicense(missingLicenses, (err) => {
-                    if (err) {
-                        logger("error", `[${this.logOnOptions.accountName}] Failed to request missing licenses! Starting to play anyways...`);
+                licenseHandler.requestMissingLicenses(this.client, this.logOnOptions.accountName, this.proxy, missingLicenses)
+                    .then(() => startPlaying())
+                    .catch((err) => {
+                        logger("error", `[${this.logOnOptions.accountName}] Failed to request missing licenses! Starting to play anyways... ${err}`);
                         startPlaying(); // Start playing games
-                    } else {
-                        logger("info", `[${this.logOnOptions.accountName}] Successfully requested ${missingLicenses.length} missing game license(s)!`);
-                        setTimeout(() => startPlaying(), 2500);
-                    }
-                });
+                    });
             } else {
                 logger("info", `[${this.logOnOptions.accountName}] Starting to idle ${configGames.length} games...`);
                 startPlaying(); // Start playing games
