@@ -125,6 +125,58 @@ async function addFreeLicense(storeClient, sessionID, subID) {
 
 
 /**
+ * Registers promotional free licenses for apps through the Steam Store
+ * @param {import("steam-user")} client The logged in SteamUser instance
+ * @param {string} accountName Name of the account, used for logging
+ * @param {string} [proxy] The proxy URL this account uses
+ * @param {Array<number>} appIDs The appIDs to register promotional licenses for
+ * @returns {Promise<Array<number>>} Resolves with the appIDs for which Steam accepted at least one license request
+ */
+async function registerPromotionalLicenses(client, accountName, proxy, appIDs) {
+    const storeClient = createStoreClient(proxy);
+    const accepted    = [];
+
+    let sessionID;
+
+    try {
+        sessionID = await getWebSession(client, storeClient);
+    } catch (err) {
+        logger("error", `[${accountName}] Failed to get a Steam Store web session, cannot register promotional licenses: ${err.message}`);
+        return accepted;
+    }
+
+    for (const appID of appIDs) {
+        let subIDs;
+
+        try {
+            subIDs = await getFreeSubIDs(storeClient, appID);
+        } catch (err) {
+            logger("warn", `[${accountName}] Failed to look up packages of app ${appID} on the Steam Store: ${err.message}`);
+            continue;
+        }
+
+        if (subIDs.length == 0) {
+            logger("warn", `[${accountName}] App ${appID} has no free package on the Steam Store. Is it actually free right now?`);
+            continue;
+        }
+
+        for (const subID of subIDs) {
+            try {
+                await addFreeLicense(storeClient, sessionID, subID);
+
+                logger("debug", `[${accountName}] Steam Store accepted license request for sub ${subID} of app ${appID}`);
+                if (!accepted.includes(appID)) accepted.push(appID);
+            } catch (err) {
+                logger("warn", `[${accountName}] Failed to add free license for sub ${subID} of app ${appID}: ${err.message}`);
+            }
+        }
+    }
+
+    return accepted;
+}
+
+
+/**
  * Gets which of the given appIDs are owned by the account
  * @param {import("steam-user")} client The logged in SteamUser instance
  * @param {Array<number>} appIDs The appIDs to check
@@ -166,4 +218,4 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs, addFreeLicense };
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs, addFreeLicense, registerPromotionalLicenses };
