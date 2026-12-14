@@ -188,6 +188,17 @@ test("a failing web session does not throw", async () => {
 });
 
 
+test("webLogOn() throwing does not leave a listener behind", async () => {
+    const client = fakeClient();
+    client.webLogOn = () => {
+        throw new Error("Cannot log onto steamcommunity.com without first being connected to Steam network");
+    };
+
+    await assert.rejects(licenseHandler.getWebSession(client, licenseHandler.createStoreClient()), /first being connected/);
+    assert.strictEqual(client.listenerCount("webSession"), 0);
+});
+
+
 test("store redirect to login is treated as an error", async () => {
     const storeClient = licenseHandler.createStoreClient();
     mock.method(storeClient, "request", async () => ({ statusCode: 302, headers: { location: "https://store.steampowered.com/login/" } }));

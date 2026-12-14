@@ -76,7 +76,14 @@ function getWebSession(client, storeClient, timeout = 30000) {
         }, timeout);
 
         client.once("webSession", onWebSession);
-        client.webLogOn();
+
+        try {
+            client.webLogOn();
+        } catch (err) { // WebLogOn() throws synchronously if the client is not logged in
+            clearTimeout(timeoutHandle);
+            client.removeListener("webSession", onWebSession);
+            reject(err);
+        }
     });
 }
 
