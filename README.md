@@ -69,6 +69,8 @@ Open the `config.json` in a text editor and put the games you wan't to idle insi
 You can set a custom game by passing a String as the first argument.  
 The other numbers define the games the script will start playing. You can add more by adding a comma and the app id.  
 The bot will automatically request licenses for free-to-play games which are set here but your accounts do not own yet. This is limited to 50 games per hour.  
+This works for free-to-play games, demos and games which are temporarily free to keep (promotional licenses). Promotional licenses are added through the Steam Store, just like clicking "Add to Account" on the store page.  
+If a license could not be registered, for example because the game is not free (anymore), the bot will log a warning with the affected app ids.  
 
 If you want to set specific games for specific accounts, pass an object containing `"accountName": []` for every account as the first argument.  
 Everything that follows will represent the "general" settings, which all accounts will use that are not included in the object.  
@@ -108,6 +110,8 @@ The script will try to log in and ask you for your Steam Guard code if it needs 
 
 Every time an account loses connection it will print a session summary to a text file "playtime.txt" (will be created automatically).  
 This also applies to when you stop the bot manually. To turn this whole feature off, set `logPlaytimeToFile` in the config to `false`.
+
+Developers can run `npm test` to run the offline tests. They mock Steam and do not need an account or an internet connection.
 
 &nbsp;
 

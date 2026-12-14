@@ -4,6 +4,7 @@
     "description": "Headless cross-platform Steam game idler with multi account support!",
     "main": "idler.js",
     "dependencies": {
+        "@doctormckay/stdlib": "^2.10.0",
         "@seald-io/nedb": "^4.1.2",
         "output-logger": "^2.3.8",
         "qrcode": "^1.5.4",
@@ -17,7 +18,8 @@
         "eslint-plugin-jsdoc": "^62.0.0"
     },
     "scripts": {
-        "start": "node idler.js"
+        "start": "node idler.js",
+        "test": "node --test test/*.test.js"
     },
     "author": "3urobeat",
     "license": "GPL-3.0",

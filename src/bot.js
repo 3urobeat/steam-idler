@@ -4,8 +4,8 @@
  * Created Date: 2022-10-17 17:32:28
  * Author: 3urobeat
  *
- * Last Modified: 2026-01-14 21:30:19
- * Modified By: 3urobeat
+ * Last Modified: 2026-12-14 14:00:00
+ * Modified By: tomandesMSH
  *
  * Copyright (c) 2022 - 2026 3urobeat <https://github.com/3urobeat>
  *
@@ -24,6 +24,7 @@ const EResult   = SteamUser.EResult;
 
 const sessionHandler = require("./sessions/sessionHandler.js");
 const controller     = require("./controller.js");
+const licenseHandler = require("./helpers/licenseHandler.js");
 const config         = require("../config.json");
 
 
@@ -114,23 +115,12 @@ Bot.prototype.attachEventListeners = function() {
             this.playedAppIDs = configGames;
         };
 
-        // Get all licenses this account owns
-        const options = {
-            includePlayedFreeGames: true,
-            filterAppids: configGames.filter(e => !isNaN(e)), // We only need to check for these appIDs. Filter custom game string
-            includeFreeSub: false
-        };
+        // Get all licenses this account owns. We only need to check the appIDs from the config, custom game strings are filtered
+        const configAppIDs = configGames.filter(e => !isNaN(e)).map(e => Number(e));
 
-        this.client.getUserOwnedApps(this.client.steamID, options, (err, res) => {
-            if (err) {
-                logger("error", `[${this.logOnOptions.accountName}] Failed to get owned apps! Attempting to play set appIDs anyways...`);
-
-                startPlaying(); // Start playing games
-                return;
-            }
-
+        licenseHandler.getOwnedAppIDs(this.client, configAppIDs).then((ownedAppIDs) => {
             // Check if we are missing a license
-            let missingLicenses = configGames.filter(e => !isNaN(e) && res.apps.filter(f => f.appid == e).length == 0);
+            let missingLicenses = configAppIDs.filter(e => !ownedAppIDs.includes(e));
 
             // Redeem missing licenses or start playing if none are missing. Event will get triggered again on change.
             if (missingLicenses.length > 0) {
@@ -147,19 +137,19 @@ Bot.prototype.attachEventListeners = function() {
 
                 logger("info", `[${this.logOnOptions.accountName}] Requesting ${missingLicenses.length} missing license(s) before starting to play games set in config...`);
 
-                this.client.requestFreeLicense(missingLicenses, (err) => {
-                    if (err) {
-                        logger("error", `[${this.logOnOptions.accountName}] Failed to request missing licenses! Starting to play anyways...`);
+                licenseHandler.requestMissingLicenses(this.client, this.logOnOptions.accountName, this.proxy, missingLicenses)
+                    .then(() => startPlaying(), (err) => {
+                        logger("error", `[${this.logOnOptions.accountName}] Failed to request missing licenses! Starting to play anyways... ${err}`);
                         startPlaying(); // Start playing games
-                    } else {
-                        logger("info", `[${this.logOnOptions.accountName}] Successfully requested ${missingLicenses.length} missing game license(s)!`);
-                        setTimeout(() => startPlaying(), 2500);
-                    }
-                });
+                    });
             } else {
                 logger("info", `[${this.logOnOptions.accountName}] Starting to idle ${configGames.length} games...`);
                 startPlaying(); // Start playing games
             }
+        }, () => { // Only handle errors of getOwnedAppIDs() here and not of the code above
+            logger("error", `[${this.logOnOptions.accountName}] Failed to get owned apps! Attempting to play set appIDs anyways...`);
+
+            startPlaying(); // Start playing games
         });
     });
 
