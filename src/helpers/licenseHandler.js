@@ -74,6 +74,36 @@ function getWebSession(client, storeClient, timeout = 30000) {
 
 
 /**
+ * Looks up the free packages (subIDs) of an app using the Steam Store appdetails API
+ * @param {HttpClient} storeClient The HttpClient created by createStoreClient()
+ * @param {number} appID The appID to look up
+ * @returns {Promise<Array<number>>} Resolves with all subIDs of this app which are currently free. Rejects on error.
+ */
+async function getFreeSubIDs(storeClient, appID) {
+    const res = await storeClient.request({
+        method: "GET",
+        url: "https://store.steampowered.com/api/appdetails",
+        queryString: { appids: appID, cc: "us", l: "english" }
+    });
+
+    if (res.statusCode != 200 || !res.jsonBody) throw new Error(`Steam Store appdetails request failed with status code ${res.statusCode}`);
+
+    const entry = res.jsonBody[appID];
+    if (!entry || !entry.success || !entry.data) throw new Error(`Steam Store has no data for app ${appID}`);
+
+    const subIDs = [];
+
+    (entry.data.package_groups || []).forEach((group) => {
+        (group.subs || []).forEach((sub) => {
+            if (sub.is_free_license || sub.price_in_cents_with_discount === 0) subIDs.push(Number(sub.packageid));
+        });
+    });
+
+    return [...new Set(subIDs)];
+}
+
+
+/**
  * Gets which of the given appIDs are owned by the account
  * @param {import("steam-user")} client The logged in SteamUser instance
  * @param {Array<number>} appIDs The appIDs to check
@@ -115,4 +145,4 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession };
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs };
