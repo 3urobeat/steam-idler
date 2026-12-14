@@ -228,4 +228,39 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs, addFreeLicense, registerPromotionalLicenses };
+/**
+ * Requests all missing licenses for an account. Tries free-on-demand licenses first and falls back to the Steam Store for promotional licenses.
+ * @param {import("steam-user")} client The logged in SteamUser instance
+ * @param {string} accountName Name of the account, used for logging
+ * @param {string} [proxy] The proxy URL this account uses
+ * @param {Array<number>} appIDs The appIDs which the account is missing
+ * @returns {Promise<Array<number>>} Resolves with the appIDs which are still missing afterwards
+ */
+async function requestMissingLicenses(client, accountName, proxy, appIDs) {
+    appIDs = appIDs.map((e) => Number(e));
+
+    // Try free-on-demand licenses first, this works for free-to-play games and most demos
+    let granted = [];
+
+    try {
+        granted = await requestFreeOnDemandLicenses(client, appIDs);
+    } catch (err) {
+        logger("warn", `[${accountName}] Failed to request free-on-demand licenses: ${err}`);
+    }
+
+    if (granted.length > 0) logger("info", `[${accountName}] Steam granted ${granted.length} free-on-demand license(s): ${granted.join(", ")}`);
+
+    // Everything Steam did not grant might be a promotional license which only the Steam Store can add
+    const notGranted = appIDs.filter((e) => !granted.includes(e));
+
+    if (notGranted.length > 0) {
+        logger("info", `[${accountName}] Trying to register ${notGranted.length} license(s) through the Steam Store: ${notGranted.join(", ")}`);
+
+        await registerPromotionalLicenses(client, accountName, proxy, notGranted);
+    }
+
+    return appIDs;
+}
+
+
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs, addFreeLicense, registerPromotionalLicenses, requestMissingLicenses };
