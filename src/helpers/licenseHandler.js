@@ -259,7 +259,21 @@ async function requestMissingLicenses(client, accountName, proxy, appIDs) {
         await registerPromotionalLicenses(client, accountName, proxy, notGranted);
     }
 
-    return appIDs;
+    // Don't trust any of the responses above, check what the account actually owns now. Steam needs a moment to process new licenses.
+    await sleep(2500);
+
+    try {
+        const owned   = await getOwnedAppIDs(client, appIDs);
+        const missing = appIDs.filter((e) => !owned.includes(e));
+
+        if (missing.length == 0) logger("info", `[${accountName}] Successfully registered all ${appIDs.length} missing license(s)!`);
+            else logger("warn", `[${accountName}] Registered ${appIDs.length - missing.length}/${appIDs.length} missing license(s). Still missing: ${missing.join(", ")}`);
+
+        return missing;
+    } catch (err) {
+        logger("warn", `[${accountName}] Failed to verify which licenses were registered: ${err}`);
+        return notGranted;
+    }
 }
 
 
