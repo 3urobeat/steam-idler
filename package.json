@@ -18,7 +18,8 @@
         "eslint-plugin-jsdoc": "^62.0.0"
     },
     "scripts": {
-        "start": "node idler.js"
+        "start": "node idler.js",
+        "test": "node --test test/*.test.js"
     },
     "author": "3urobeat",
     "license": "GPL-3.0",
