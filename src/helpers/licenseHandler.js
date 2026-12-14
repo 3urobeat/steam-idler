@@ -104,6 +104,27 @@ async function getFreeSubIDs(storeClient, appID) {
 
 
 /**
+ * Adds a free (promotional) license to the account through the Steam Store, like clicking "Add to Account" on the store page
+ * @param {HttpClient} storeClient The HttpClient created by createStoreClient(), with cookies set by getWebSession()
+ * @param {string} sessionID The sessionid returned by getWebSession()
+ * @param {number} subID The subID (package) to add
+ * @returns {Promise<void>} Resolves when Steam accepted the request. Rejects on error.
+ */
+async function addFreeLicense(storeClient, sessionID, subID) {
+    const res = await storeClient.request({
+        method: "POST",
+        url: `https://store.steampowered.com/freelicense/addfreelicense/${subID}`,
+        urlEncodedForm: { ajax: "true", sessionid: sessionID },
+        followRedirects: false
+    });
+
+    // A redirect usually means our cookies were not accepted and Steam wants us to log in
+    if (res.statusCode >= 300 && res.statusCode < 400) throw new Error(`Steam Store redirected to '${res.headers.location}', web session is probably invalid`);
+    if (res.statusCode != 200) throw new Error(`Steam Store addfreelicense request failed with status code ${res.statusCode}`);
+}
+
+
+/**
  * Gets which of the given appIDs are owned by the account
  * @param {import("steam-user")} client The logged in SteamUser instance
  * @param {Array<number>} appIDs The appIDs to check
@@ -145,4 +166,4 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs };
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession, getFreeSubIDs, addFreeLicense };
