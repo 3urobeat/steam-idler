@@ -107,6 +107,11 @@ async function getFreeSubIDs(storeClient, appID) {
         });
     });
 
+    // Apps which are free entirely (e.g. demos without a store purchase box) only list their packages here
+    if (entry.data.is_free && Array.isArray(entry.data.packages)) {
+        entry.data.packages.forEach((e) => subIDs.push(Number(e)));
+    }
+
     return [...new Set(subIDs)];
 }
 

@@ -75,7 +75,9 @@ function fakeStore(client, store, subToApp) {
             const appID = options.queryString.appids;
             if (!store[appID]) return { statusCode: 200, jsonBody: { [appID]: { success: false } } };
 
-            return { statusCode: 200, jsonBody: { [appID]: { success: true, data: { package_groups: store[appID] } } } };
+            const data = Array.isArray(store[appID]) ? { package_groups: store[appID] } : store[appID];
+
+            return { statusCode: 200, jsonBody: { [appID]: { success: true, data: data } } };
         }
 
         const match = options.url.match(/freelicense\/addfreelicense\/(\d+)$/);
@@ -149,6 +151,17 @@ test("mixed free-on-demand and promotional licenses", async () => {
     const missing = await run(licenseHandler.requestMissingLicenses(client, "acc", null, ["440", 645630]));
 
     assert.deepStrictEqual(missing, []);
+});
+
+
+test("free apps without package groups use their packages list (e.g. demos)", async () => {
+    const client   = fakeClient();
+    const requests = fakeStore(client, { 1234560: { is_free: true, packages: [4000], package_groups: [] } }, { 4000: 1234560 });
+
+    const missing = await run(licenseHandler.requestMissingLicenses(client, "acc", null, [1234560]));
+
+    assert.deepStrictEqual(missing, []);
+    assert.ok(requests.some((e) => e.url.endsWith("/addfreelicense/4000")));
 });
 
 
