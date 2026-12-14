@@ -26,6 +26,24 @@
 */
 
 
+const { HttpClient, CookieJar, getProxyAgent } = require("@doctormckay/stdlib/http");
+
+
+/**
+ * Creates a HttpClient for talking to the Steam Store, using the account's proxy if one is set
+ * @param {string} [proxy] The proxy URL this account uses
+ * @returns {HttpClient} A new HttpClient with its own cookie jar
+ */
+function createStoreClient(proxy) {
+    return new HttpClient({
+        httpsAgent: proxy ? getProxyAgent(true, proxy) : undefined,
+        cookieJar: new CookieJar(),
+        defaultTimeout: 15000,
+        gzip: true
+    });
+}
+
+
 /**
  * Gets which of the given appIDs are owned by the account
  * @param {import("steam-user")} client The logged in SteamUser instance
@@ -68,4 +86,4 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses };
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient };
