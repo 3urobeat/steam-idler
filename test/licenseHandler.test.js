@@ -17,6 +17,8 @@
 
 // Offline tests for licenseHandler. Steam is mocked, no account or network access is needed. Run with: npm test
 
+/* eslint-disable camelcase */ // Steam Store API responses use snake_case
+
 const { test, beforeEach, mock } = require("node:test");
 const assert                     = require("node:assert");
 const EventEmitter               = require("events");
@@ -34,7 +36,7 @@ const licenseHandler = require("../src/helpers/licenseHandler.js");
  * @param {object} opts Behavior of the fake client
  * @param {Array<number>} opts.owned AppIDs the account owns. Licenses that get granted are added to it.
  * @param {Array<number>} opts.freeOnDemand AppIDs requestFreeLicense() grants
- * @returns {EventEmitter} Fake client
+ * @returns {EventEmitter} Object behaving like a logged in SteamUser instance
  */
 function fakeClient({ owned = [], freeOnDemand = [] } = {}) {
     const client = new EventEmitter();
