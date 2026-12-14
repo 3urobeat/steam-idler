@@ -111,6 +111,8 @@ The script will try to log in and ask you for your Steam Guard code if it needs 
 Every time an account loses connection it will print a session summary to a text file "playtime.txt" (will be created automatically).  
 This also applies to when you stop the bot manually. To turn this whole feature off, set `logPlaytimeToFile` in the config to `false`.
 
+Developers can run `npm test` to run the offline tests. They mock Steam and do not need an account or an internet connection.
+
 &nbsp;
 
 Thats it. A simple cross-platform Steam game idling script powered by [DoctorMcKay's steam-user library](https://github.com/DoctorMcKay/node-steam-user).
