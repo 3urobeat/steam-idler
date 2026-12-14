@@ -59,10 +59,7 @@ function createStoreClient(proxy) {
  */
 function getWebSession(client, storeClient, timeout = 30000) {
     return new Promise((resolve, reject) => {
-        const timeoutHandle = setTimeout(() => {
-            client.removeListener("webSession", onWebSession);
-            reject(new Error("Timed out waiting for a web session"));
-        }, timeout);
+        let timeoutHandle = null; // Assigned below, onWebSession() needs to be able to clear it
 
         const onWebSession = (sessionID, cookies) => {
             clearTimeout(timeoutHandle);
@@ -72,6 +69,11 @@ function getWebSession(client, storeClient, timeout = 30000) {
 
             resolve(sessionID);
         };
+
+        timeoutHandle = setTimeout(() => {
+            client.removeListener("webSession", onWebSession);
+            reject(new Error("Timed out waiting for a web session"));
+        }, timeout);
 
         client.once("webSession", onWebSession);
         client.webLogOn();
