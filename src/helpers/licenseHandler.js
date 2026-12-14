@@ -51,4 +51,21 @@ function getOwnedAppIDs(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs };
+/**
+ * Requests free-on-demand licenses over the Steam CM
+ * @param {import("steam-user")} client The logged in SteamUser instance
+ * @param {Array<number>} appIDs The appIDs to request licenses for
+ * @returns {Promise<Array<number>>} Resolves with the appIDs Steam actually granted. Rejects on error.
+ */
+function requestFreeOnDemandLicenses(client, appIDs) {
+    return new Promise((resolve, reject) => {
+        client.requestFreeLicense(appIDs, (err, grantedPackageIds, grantedAppIds) => {
+            if (err) return reject(err);
+
+            resolve((grantedAppIds || []).map((e) => Number(e)));
+        });
+    });
+}
+
+
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses };
