@@ -29,6 +29,12 @@
 const { HttpClient, CookieJar, getProxyAgent } = require("@doctormckay/stdlib/http");
 
 
+// Time in ms to wait between two Steam Store requests to avoid getting rate limited
+const storeRequestDelay = 1500;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+
 /**
  * Creates a HttpClient for talking to the Steam Store, using the account's proxy if one is set
  * @param {string} [proxy] The proxy URL this account uses
@@ -148,6 +154,8 @@ async function registerPromotionalLicenses(client, accountName, proxy, appIDs) {
     for (const appID of appIDs) {
         let subIDs;
 
+        if (appID != appIDs[0]) await sleep(storeRequestDelay);
+
         try {
             subIDs = await getFreeSubIDs(storeClient, appID);
         } catch (err) {
@@ -161,6 +169,8 @@ async function registerPromotionalLicenses(client, accountName, proxy, appIDs) {
         }
 
         for (const subID of subIDs) {
+            await sleep(storeRequestDelay);
+
             try {
                 await addFreeLicense(storeClient, sessionID, subID);
 
