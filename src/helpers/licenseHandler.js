@@ -26,4 +26,29 @@
 */
 
 
-module.exports = {};
+/**
+ * Gets which of the given appIDs are owned by the account
+ * @param {import("steam-user")} client The logged in SteamUser instance
+ * @param {Array<number>} appIDs The appIDs to check
+ * @returns {Promise<Array<number>>} Resolves with all appIDs from `appIDs` which the account owns. Rejects on error.
+ */
+function getOwnedAppIDs(client, appIDs) {
+    return new Promise((resolve, reject) => {
+        const options = {
+            includePlayedFreeGames: true,
+            filterAppids: appIDs,
+            includeFreeSub: false
+        };
+
+        client.getUserOwnedApps(client.steamID, options, (err, res) => {
+            if (err) return reject(err);
+
+            const owned = res.apps.map((e) => Number(e.appid));
+
+            resolve(appIDs.filter((e) => owned.includes(Number(e))));
+        });
+    });
+}
+
+
+module.exports = { getOwnedAppIDs };
