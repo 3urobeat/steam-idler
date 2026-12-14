@@ -45,6 +45,35 @@ function createStoreClient(proxy) {
 
 
 /**
+ * Logs the account into the Steam web and stores the session cookies in the store client's cookie jar
+ * @param {import("steam-user")} client The logged in SteamUser instance
+ * @param {HttpClient} storeClient The HttpClient created by createStoreClient()
+ * @param {number} [timeout] Time in ms to wait for a web session before giving up
+ * @returns {Promise<string>} Resolves with the sessionid (CSRF token) once the cookies are set. Rejects on timeout.
+ */
+function getWebSession(client, storeClient, timeout = 30000) {
+    return new Promise((resolve, reject) => {
+        const timeoutHandle = setTimeout(() => {
+            client.removeListener("webSession", onWebSession);
+            reject(new Error("Timed out waiting for a web session"));
+        }, timeout);
+
+        const onWebSession = (sessionID, cookies) => {
+            clearTimeout(timeoutHandle);
+
+            cookies.forEach((e) => storeClient.cookieJar.add(e, "store.steampowered.com"));
+            storeClient.cookieJar.add(`sessionid=${sessionID}`, "store.steampowered.com");
+
+            resolve(sessionID);
+        };
+
+        client.once("webSession", onWebSession);
+        client.webLogOn();
+    });
+}
+
+
+/**
  * Gets which of the given appIDs are owned by the account
  * @param {import("steam-user")} client The logged in SteamUser instance
  * @param {Array<number>} appIDs The appIDs to check
@@ -86,4 +115,4 @@ function requestFreeOnDemandLicenses(client, appIDs) {
 }
 
 
-module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient };
+module.exports = { getOwnedAppIDs, requestFreeOnDemandLicenses, createStoreClient, getWebSession };
